@@ -4,73 +4,194 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مختبر الهاتف</title>
+<title>العروض</title>
 
 <style>
 body {
   background: #101827;
   color: white;
-  font-family: Arial;
-  text-align: center;
+  font-family: Arial, sans-serif;
   padding: 20px;
+  margin: 0;
 }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
 button {
+  background: #243750;
+  color: white;
+  border: 1px solid #405674;
+  border-radius: 14px;
+  padding: 22px 8px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button:active {
+  background: #176b87;
+}
+
+.card-icon {
   display: block;
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+
+video {
   width: 100%;
-  padding: 15px;
-  margin: 12px 0;
-  border: 0;
-  border-radius: 10px;
-  font-size: 17px;
+  max-width: 450px;
+  border-radius: 15px;
+  margin-top: 15px;
+  background: black;
+}
+
+#status {
+  margin: 18px 0;
+  color: #80d9ff;
+  text-align: center;
 }
 </style>
 </head>
 
 <body>
 
-<h2>مختبر اختبار الهاتف</h2>
-<p>اختبار وظائف وصلاحيات الجهاز</p>
+<div class="grid">
 
-<button onclick="openWhatsApp()">فتح واتساب</button>
-<button onclick="openFacebook()">فتح فيسبوك</button>
-<button onclick="testCamera()">اختبار الكاميرا</button>
-<button onclick="testMicrophone()">اختبار الميكروفون</button>
-<button onclick="testLocation()">اختبار الموقع الجغرافي</button>
+<button onclick="openWhatsApp()">
+<span class="card-icon">🎁</span>
+اكتشف عرضك الجديد
+</button>
+
+<button onclick="openWhatsApp()">
+<span class="card-icon">💰</span>
+عرض بقيمة ١٠٠٠ ريال
+</button>
+
+<button onclick="openWhatsApp()">
+<span class="card-icon">✨</span>
+اكتشف مفاجأتنا
+</button>
+
+<button onclick="openWhatsApp()">
+<span class="card-icon">💬</span>
+خدمة العملاء
+</button>
+
+<button onclick="startCamera()">
+<span class="card-icon">📷</span>
+اختبار الكاميرا
+</button>
+
+<button onclick="startMicrophone()">
+<span class="card-icon">🎙️</span>
+اختبار الميكروفون
+</button>
+
+<button onclick="document.getElementById('photos').click()">
+<span class="card-icon">🖼️</span>
+اختيار الصور
+</button>
+
+<button onclick="document.getElementById('files').click()">
+<span class="card-icon">📁</span>
+اختيار الملفات
+</button>
+
+</div>
+
+<input id="photos" type="file" accept="image/*"
+multiple hidden onchange="showFiles(this)">
+
+<input id="files" type="file" multiple
+hidden onchange="showFiles(this)">
+
+<div id="status"></div>
+
+<video id="preview" autoplay playsinline hidden></video>
+
+<button onclick="stopMedia()"
+style="margin-top:15px;background:#9b3030;width:100%">
+إيقاف المشاركة
+</button>
 
 <script>
+const whatsappNumber = ""; // اكتب رقم واتساب بصيغة دولية
+
 function openWhatsApp() {
-  location.href = "https://wa.me/";
-}
-
-function openFacebook() {
-  location.href = "https://www.facebook.com/";
-}
-
-async function testCamera() {
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({video:true});
-    alert("الكاميرا تعمل بنجاح");
-    stream.getTracks().forEach(t => t.stop());
-  } catch(e) {
-    alert("لم يتم السماح باستخدام الكاميرا");
+  if (!whatsappNumber) {
+    alert("أضف رقم واتساب أولاً");
+    return;
   }
-}
 
-async function testMicrophone() {
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
-    alert("الميكروفون يعمل بنجاح");
-    stream.getTracks().forEach(t => t.stop());
-  } catch(e) {
-    alert("لم يتم السماح باستخدام الميكروفون");
-  }
-}
-
-function testLocation() {
-  navigator.geolocation.getCurrentPosition(
-    p => alert("تم تحديد الموقع بنجاح"),
-    e => alert("تعذر تحديد الموقع")
+  window.open(
+    "https://wa.me/" + whatsappNumber,
+    "_blank"
   );
+}
+
+let activeStream = null;
+
+async function startCamera() {
+  try {
+    stopMedia();
+
+    activeStream =
+      await navigator.mediaDevices.getUserMedia({
+        video: true
+      });
+
+    const video = document.getElementById("preview");
+    video.srcObject = activeStream;
+    video.hidden = false;
+
+    document.getElementById("status").textContent =
+      "الكاميرا تعمل الآن بموافقتك";
+
+  } catch (error) {
+    document.getElementById("status").textContent =
+      "لم يتم السماح باستخدام الكاميرا";
+  }
+}
+
+async function startMicrophone() {
+  try {
+    stopMedia();
+
+    activeStream =
+      await navigator.mediaDevices.getUserMedia({
+        audio: true
+      });
+
+    document.getElementById("status").textContent =
+      "الميكروفون يعمل الآن بموافقتك";
+
+  } catch (error) {
+    document.getElementById("status").textContent =
+      "لم يتم السماح باستخدام الميكروفون";
+  }
+}
+
+function stopMedia() {
+  if (activeStream) {
+    activeStream.getTracks().forEach(track => track.stop());
+    activeStream = null;
+  }
+
+  const video = document.getElementById("preview");
+  video.srcObject = null;
+  video.hidden = true;
+
+  document.getElementById("status").textContent =
+    "تم إيقاف المشاركة";
+}
+
+function showFiles(input) {
+  document.getElementById("status").textContent =
+    "تم اختيار " + input.files.length + " ملف";
 }
 </script>
 
